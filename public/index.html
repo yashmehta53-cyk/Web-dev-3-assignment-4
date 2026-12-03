@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Notes &amp; Chat Console</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-alt: #f9fafb;
+      --border: #e5e7eb;
+      --ink: #111827;
+      --muted: #6b7280;
+      --primary: #0d9488;
+      --primary-hover: #0f766e;
+      --secondary: #374151;
+      --danger: #dc2626;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    header .sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 2px;
+    }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--secondary);
+      font-weight: 500;
+    }
+    main {
+      max-width: 1200px;
+      margin: 24px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 18px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: var(--primary-hover);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 10px 0 4px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-size: 0.9rem;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: 2px solid rgba(13, 148, 136, 0.25);
+      border-color: var(--primary);
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    button {
+      padding: 8px 13px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.btn-alt { background: var(--secondary); }
+    button.btn-alt:hover { background: #1f2937; }
+    button.btn-danger { background: var(--danger); }
+    button.btn-danger:hover { background: #b91c1c; }
+    .console-out {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #111827;
+      color: #e5e7eb;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      white-space: pre-wrap;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+    .note-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      background: var(--surface-alt);
+    }
+    .note-card h3 {
+      margin: 0 0 4px;
+      font-size: 0.95rem;
+    }
+    .note-card p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--secondary);
+    }
+    .chat-feed {
+      height: 230px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 0.86rem;
+    }
+    .chat-line { margin-bottom: 6px; }
+    .chat-line.system { color: var(--muted); font-style: italic; }
+    .chat-author { color: var(--primary-hover); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Secure Notes &amp; Chat Console</h1>
+      <div class="sub">JWT Authentication, Role-Based Access Control, Notes API &amp; Socket.IO</div>
+    </div>
+    <div id="sessionBadge" class="badge">Not signed in</div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Account &amp; Session</h2>
+      <label for="usernameInput">Username (signup)</label>
+      <input id="usernameInput" placeholder="alex" />
+      <label for="emailInput">Email</label>
+      <input id="emailInput" type="email" placeholder="alex@example.com" />
+      <label for="passwordInput">Password</label>
+      <input id="passwordInput" type="password" placeholder="Minimum 6 characters" />
+      <label for="roleSelect">Role (signup)</label>
+      <select id="roleSelect">
+        <option value="user">user</option>
+        <option value="admin">admin</option>
+      </select>
+      <div class="actions">
+        <button onclick="handleSignup()">Register</button>
+        <button onclick="handleLogin()">Sign In</button>
+        <button class="btn-alt" onclick="fetchProfile()">Profile (/me)</button>
+        <button class="btn-alt" onclick="fetchAuditEvents()">Audit Events</button>
+        <button class="btn-danger" onclick="handleLogout()">Sign Out</button>
+      </div>
+      <div id="authStatus" class="console-out">Ready</div>
+    </section>
+
+    <section class="panel">
+      <h2>Protected Notes</h2>
+      <label for="titleInput">Title</label>
+      <input id="titleInput" placeholder="Sprint Checklist" />
+      <label for="contentInput">Content</label>
+      <textarea id="contentInput" rows="2" placeholder="Review JWT middleware and chat rooms"></textarea>
+      <div class="actions">
+        <button onclick="addNote()">Save Note</button>
+        <button class="btn-alt" onclick="fetchNotes('/api/notes')">My Notes</button>
+        <button class="btn-alt" onclick="fetchNotes('/api/notes/all')">All Notes (Admin)</button>
+      </div>
+      <div id="notesContainer"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Room Chat</h2>
+      <div class="actions" style="margin-top:0;">
+        <input id="roomInput" value="general" placeholder="Room name" style="flex:1;" />
+        <button onclick="joinChatRoom()">Connect &amp; Join</button>
+      </div>
+      <div id="chatFeed" class="chat-feed"></div>
+      <div class="actions" style="margin-top:0;">
+        <input id="messageInput" placeholder="Write a message..." style="flex:1;" onkeydown="if(event.key==='Enter')sendMessage()" />
+        <button onclick="sendMessage()">Send</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    let authToken = localStorage.getItem('authToken') || '';
+    let activeUser = null;
+    let chatSocket = null;
+
+    function buildHeaders() {
+      const headers = { 'Content-Type': 'application/json' };
+      if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+      return headers;
+    }
+
+    function showAuthStatus(payload) {
+      document.getElementById('authStatus').textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function updateBadge() {
+      const badge = document.getElementById('sessionBadge');
+      badge.textContent = activeUser
+        ? `Signed in: ${activeUser.username} (${activeUser.role})`
+        : 'Not signed in';
+    }
+
+    async function handleSignup() {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('usernameInput').value,
+          email: document.getElementById('emailInput').value,
+          password: document.getElementById('passwordInput').value,
+          role: document.getElementById('roleSelect').value,
+        }),
+      });
+      showAuthStatus(await res.json());
+    }
+
+    async function handleLogin() {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('emailInput').value,
+          password: document.getElementById('passwordInput').value,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.token) {
+        authToken = data.token;
+        localStorage.setItem('authToken', authToken);
+        await fetchProfile();
+      } else {
+        showAuthStatus(data);
+      }
+    }
+
+    async function fetchProfile() {
+      const res = await fetch('/api/auth/me', { headers: buildHeaders() });
+      const data = await res.json();
+      activeUser = res.ok ? data : null;
+      updateBadge();
+      showAuthStatus(data);
+    }
+
+    async function fetchAuditEvents() {
+      const res = await fetch('/api/admin/events', { headers: buildHeaders() });
+      showAuthStatus(await res.json());
+    }
+
+    async function handleLogout() {
+      authToken = '';
+      activeUser = null;
+      localStorage.removeItem('authToken');
+      await fetch('/api/auth/logout', { method: 'POST' });
+      updateBadge();
+      showAuthStatus({ message: 'Signed out' });
+    }
+
+    async function addNote() {
+      const res = await fetch('/api/notes', {
+        method: 'POST',
+        headers: buildHeaders(),
+        body: JSON.stringify({
+          title: document.getElementById('titleInput').value,
+          content: document.getElementById('contentInput').value,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById('titleInput').value = '';
+        document.getElementById('contentInput').value = '';
+        fetchNotes('/api/notes');
+      } else {
+        alert(data.message || 'Unable to save note');
+      }
+    }
+
+    async function fetchNotes(endpoint = '/api/notes') {
+      const res = await fetch(endpoint, { headers: buildHeaders() });
+      const data = await res.json();
+      const container = document.getElementById('notesContainer');
+      if (!res.ok) {
+        container.innerHTML = `<div class="console-out">${escapeHtml(JSON.stringify(data, null, 2))}</div>`;
+        return;
+      }
+      if (data.length === 0) {
+        container.innerHTML = '<div class="note-card"><p>No notes found.</p></div>';
+        return;
+      }
+      container.innerHTML = data
+        .map(
+          (note) => `
+          <div class="note-card">
+            <h3>${escapeHtml(note.title)}</h3>
+            <p>${escapeHtml(note.content)}</p>
+            <div class="actions">
+              <button class="btn-alt" onclick="editNotePrompt('${note._id}', '${escapeJsAttr(note.title)}', '${escapeJsAttr(note.content)}')">Edit</button>
+              <button class="btn-danger" onclick="removeNote('${note._id}')">Delete</button>
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+
+    async function editNotePrompt(id, currentTitle, currentContent) {
+      const title = prompt('Update note title:', currentTitle);
+      if (title === null) return;
+      const content = prompt('Update note content:', currentContent);
+      if (content === null) return;
+
+      const res = await fetch('/api/notes/' + id, {
+        method: 'PUT',
+        headers: buildHeaders(),
+        body: JSON.stringify({ title, content }),
+      });
+      if (res.ok) {
+        fetchNotes('/api/notes');
+      } else {
+        const err = await res.json();
+        alert(err.message || 'Failed to update note');
+      }
+    }
+
+    async function removeNote(id) {
+      const res = await fetch('/api/notes/' + id, { method: 'DELETE', headers: buildHeaders() });
+      if (res.ok) {
+        fetchNotes('/api/notes');
+      } else {
+        const err = await res.json();
+        alert(err.message || 'Failed to delete note');
+      }
+    }
+
+    function pushChatLine(html, isSystem = false) {
+      const feed = document.getElementById('chatFeed');
+      const row = document.createElement('div');
+      row.className = 'chat-line' + (isSystem ? ' system' : '');
+      row.innerHTML = html;
+      feed.appendChild(row);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function joinChatRoom() {
+      const room = document.getElementById('roomInput').value.trim() || 'general';
+      if (chatSocket) chatSocket.disconnect();
+      chatSocket = io({ auth: authToken ? { token: authToken } : {} });
+
+      chatSocket.on('connect', () => {
+        chatSocket.emit('joinRoom', {
+          room,
+          username: activeUser?.username || document.getElementById('usernameInput').value || chatSocket.id,
+        });
+      });
+
+      chatSocket.on('systemMessage', (msg) => {
+        pushChatLine(`[#${escapeHtml(msg.room)}] ${escapeHtml(msg.message)}`, true);
+      });
+
+      chatSocket.on('chatMessage', (msg) => {
+        pushChatLine(`<span class="chat-author">[#${escapeHtml(msg.room)}] ${escapeHtml(msg.sender)}:</span> ${escapeHtml(msg.message)}`);
+      });
+
+      chatSocket.on('connect_error', (err) => {
+        pushChatLine(`Error: ${escapeHtml(err.message)}`, true);
+      });
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const room = document.getElementById('roomInput').value.trim() || 'general';
+      if (!chatSocket || !chatSocket.connected) return alert('Connect to a room first');
+      if (!input.value.trim()) return;
+
+      chatSocket.emit('chatMessage', {
+        room,
+        username: activeUser?.username || document.getElementById('usernameInput').value || chatSocket.id,
+        message: input.value,
+      });
+      input.value = '';
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeJsAttr(value) {
+      return String(value)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;');
+    }
+
+    if (authToken) {
+      fetchProfile().catch(() => {});
+    }
+  </script>
+</body>
+</html>

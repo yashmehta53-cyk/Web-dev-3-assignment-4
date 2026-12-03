@@ -1,0 +1,22 @@
+{
+  "name": "secure-notes-chat-platform",
+  "version": "1.0.0",
+  "description": "Backend security, RBAC notes API, EventEmitter audit log, and Socket.IO chat service",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/verify.js"
+  },
+  "keywords": ["express", "mongodb", "jwt", "bcrypt", "rbac", "socket.io"],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.1",
+    "socket.io": "^4.8.4"
+  }
+}
